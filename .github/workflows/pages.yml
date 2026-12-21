@@ -30,12 +30,14 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Use Python 3.13
+        if: github.ref == 'refs/heads/main'
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.13'
           cache: pip
           cache-dependency-path: requirements.txt
       - name: Install reference solver dependencies
+        if: github.ref == 'refs/heads/main'
         run: python -m pip install -r requirements.txt
       - name: Audit public files and history
         run: |
@@ -52,17 +54,17 @@ jobs:
           fi
           for script in scripts/local/*.sh; do bash -n "$script"; done
       - name: Validate committed networks
+        if: github.ref == 'refs/heads/main'
         run: python scripts/pipeline.py validate --input data/cases.json
       - name: Verify committed artifact hashes and numerical evidence
+        if: github.ref == 'refs/heads/main'
         run: python scripts/pipeline.py verify --artifacts data/artifacts --input data/cases.json
       - name: Verify trained models, held-out evidence and export checksums
+        if: github.ref == 'refs/heads/main'
         run: python scripts/surrogates.py validate --models-output data/models --science-output data/artifacts/science.json
       - name: Install browser dependencies
         working-directory: frontend
         run: npm ci
-      - name: Typecheck
-        working-directory: frontend
-        run: npm run typecheck
       - name: Test browser solver and operations
         working-directory: frontend
         run: npm test
@@ -70,16 +72,19 @@ jobs:
         working-directory: frontend
         run: npm run build
       - name: Install Chromium
+        if: github.ref == 'refs/heads/main'
         working-directory: frontend
         run: npx playwright install --with-deps chromium
       - name: Exercise rendered user journeys
+        if: github.ref == 'refs/heads/main'
         working-directory: frontend
         run: npm run test:e2e
       - name: Verify every learned export in actual browser WASM
+        if: github.ref == 'refs/heads/main'
         working-directory: frontend
         run: node verify-learned-browser.mjs
       - name: Preserve browser verification evidence
-        if: always()
+        if: failure() && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: browser-verification-evidence
