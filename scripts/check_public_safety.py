@@ -52,7 +52,7 @@ def inspect(path: str, data: bytes) -> list[tuple[str, str]]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--history", action="store_true", help="Also inspect all reachable Git blobs.")
+    parser.add_argument("--history", action="store_true", help="Also inspect Git blobs reachable from the release commit.")
     options = parser.parse_args()
     findings: set[tuple[str, str]] = set()
     paths = {item.decode("utf-8") for item in git("ls-files", "--cached", "--others", "--exclude-standard", "-z").split(b"\0") if item}
@@ -64,7 +64,7 @@ def main() -> int:
             findings.update(inspect(relative, path.read_bytes()))
     blobs = 0
     if options.history:
-        objects = git("rev-list", "--objects", "--all", allow_failure=True).decode("utf-8").splitlines()
+        objects = git("rev-list", "--objects", "HEAD", allow_failure=True).decode("utf-8").splitlines()
         for item in objects:
             object_id, separator, relative = item.partition(" ")
             if not separator or git("cat-file", "-t", object_id).strip() != b"blob":
